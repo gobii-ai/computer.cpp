@@ -217,7 +217,7 @@ json SchemaJson() {
         {"desktop", {
             {"sessionState", "method desktop_session_state; reports status ready, screensaver, display_asleep, locked, unavailable, or unsupported"},
             {"wake", "method desktop_wake; optional force boolean sends native user activity despite a false-ready state, then conditionally polls for readiness"},
-            {"automaticWake", "managed-browser, window, and PID-based app activation wake an unlocked screensaver or sleeping display before native control"},
+            {"automaticWake", "managed-browser, window, and PID-based app activation wake a screensaver or sleeping display before native control; ambiguous macOS lock reports receive a forced user-activity probe"},
             {"safety", "desktop_wake never attempts to authenticate or bypass a lock screen; desktop_locked requires manual unlock"},
             {"sessionResponse", "detectionSupported, available, onConsole, loginDone, screenLocked, screenSaverActive, displayAsleep, ready, and status"},
             {"wakeResponse", "wakeRequested, forced, wakeSignalSent, ready, before/after session state, and frontmostApp"}
