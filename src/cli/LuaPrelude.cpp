@@ -784,11 +784,24 @@ function ac.batch(steps, opts)
   local results = response.data and response.data.results or {}
   for i, result in ipairs(results) do
     local step = normalized_steps[i] or {}
+    local diagnostic = type(result.data) == "table" and result.data or {}
+    local desktop = type(diagnostic.after) == "table" and diagnostic.after
+      or (type(diagnostic.before) == "table" and diagnostic.before or {})
+    local frontmost = type(diagnostic.frontmostApp) == "table"
+      and diagnostic.frontmostApp or {}
     log_line("action", result.ok and "ok" or "failed", {
       id = result.id or step.id,
       method = step.method,
       code = result.code,
       error = result.error,
+      desktopStatus = desktop.status,
+      screenLocked = desktop.screenLocked,
+      screenSaverActive = desktop.screenSaverActive,
+      displayAsleep = desktop.displayAsleep,
+      wakeForced = diagnostic.forced,
+      wakeSignalSent = diagnostic.wakeSignalSent,
+      frontmostApp = frontmost.name,
+      frontmostBundle = frontmost.bundleId,
     })
   end
   if not opts.allow_error then

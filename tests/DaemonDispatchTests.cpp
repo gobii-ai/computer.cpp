@@ -41,14 +41,17 @@ void TestDesktopSessionReadiness() {
     assert(!ComputerCpp::IsDesktopSessionReady(state));
     assert(!ComputerCpp::CanAttemptDesktopWake(state));
     assert(ComputerCpp::CanAttemptDesktopWake(state, true));
+    assert(ComputerCpp::ShouldForceAutomaticDesktopWake(state));
 
     state.screenSaverActive = true;
     assert(ComputerCpp::CanAttemptDesktopWake(state));
+    assert(!ComputerCpp::ShouldForceAutomaticDesktopWake(state));
     state.screenSaverActive = false;
 
     state.screenLocked = false;
     state.displayAsleep = true;
     assert(ComputerCpp::CanAttemptDesktopWake(state));
+    assert(!ComputerCpp::ShouldForceAutomaticDesktopWake(state));
 }
 
 void TestManagedBrowserCompatibilityPortMarker() {

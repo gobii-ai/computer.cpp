@@ -167,6 +167,14 @@ bool CanAttemptDesktopWake(const Platform::DesktopSessionState& state, bool forc
         (!state.screenLocked || state.screenSaverActive || force);
 }
 
+bool ShouldForceAutomaticDesktopWake(const Platform::DesktopSessionState& state) {
+    // Recent macOS versions can report a password-protected screensaver as
+    // locked without exposing ScreenSaverEngine to the current GUI session.
+    // A forced wake only posts user activity; readiness is still verified
+    // afterward and a real lock screen remains locked.
+    return state.screenLocked && !state.screenSaverActive;
+}
+
 bool IsPermissionsPane(const std::string& pane) {
     return pane == "accessibility" ||
         pane == "screen" ||
@@ -257,7 +265,16 @@ json RunDesktopWakeCommand(const json& params) {
         return Error("desktop GUI session is unavailable", "desktop_session_unavailable");
     }
     if (!CanAttemptDesktopWake(before, force)) {
-        return Error("desktop session is locked and requires manual unlock", "desktop_locked");
+        return ErrorWithData(
+            "desktop session is locked and requires manual unlock",
+            "desktop_locked",
+            {
+                {"forced", force},
+                {"wakeSignalSent", false},
+                {"before", DesktopSessionToJson(before)},
+                {"after", DesktopSessionToJson(before)},
+                {"frontmostApp", AppToJson(Platform::GetFrontmostApp())}
+            });
     }
 
     const bool alreadyReady = !force && IsDesktopSessionReady(before);
@@ -274,7 +291,16 @@ json RunDesktopWakeCommand(const json& params) {
         } while (std::chrono::steady_clock::now() < deadline);
     }
     if (after.screenLocked) {
-        return Error("desktop woke to a lock screen and requires manual unlock", "desktop_locked");
+        return ErrorWithData(
+            "desktop woke to a lock screen and requires manual unlock",
+            "desktop_locked",
+            {
+                {"forced", force},
+                {"wakeSignalSent", wakeSignalSent},
+                {"before", DesktopSessionToJson(before)},
+                {"after", DesktopSessionToJson(after)},
+                {"frontmostApp", AppToJson(Platform::GetFrontmostApp())}
+            });
     }
     return Ok({
         {"wakeRequested", !alreadyReady},
@@ -305,12 +331,17 @@ json EnsureDesktopSessionReadyForNativeControl() {
         });
     }
 
-    json wake = RunDesktopWakeCommand(json::object());
+    json wakeParams = json::object();
+    if (ShouldForceAutomaticDesktopWake(state)) {
+        wakeParams["force"] = true;
+    }
+    json wake = RunDesktopWakeCommand(wakeParams);
     if (!wake.value("ok", false)) return wake;
     if (!wake.value("data", json::object()).value("ready", false)) {
-        return Error(
+        return ErrorWithData(
             "native user activity did not make the desktop session ready",
-            "desktop_wake_failed");
+            "desktop_wake_failed",
+            wake.value("data", json::object()));
     }
     return wake;
 }
